@@ -8,6 +8,7 @@
 #include "ha_client.h"
 #include "hardware.h"
 #include "portal_html.h"
+#include "screens.h"
 #include "settings.h"
 #include "url.h"
 
@@ -314,6 +315,21 @@ void portalBegin(const char* apSsid, const char* apPass, bool wifiConnected) {
       ArduinoOTA.end();
       otaStarted = false;
     }
+    JsonDocument d;
+    d["ok"] = true;
+    reply(d);
+  });
+  server.on("/api/screens", HTTP_GET, [&]() {
+    lastVisit = millis();
+    if (!allowed()) return;
+    server.send(200, "application/json", screensJson());
+  });
+  server.on("/api/screens", HTTP_POST, [&]() {
+    lastVisit = millis();
+    if (!allowed()) return;
+    String err;
+    if (!parseScreens(server.arg("plain"), &err)) return fail(err);
+    saveScreens();
     JsonDocument d;
     d["ok"] = true;
     reply(d);

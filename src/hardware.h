@@ -26,6 +26,8 @@ void setBrightness(uint8_t value);
 // ─────────────────────────────────────────────────────────────────────────────
 void initTouch();
 bool isTouched();
+// CST816S gesture register after a touch: 0 none, 1 up, 2 down, 3 left, 4 right, 5 click.
+uint8_t readGesture();
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Initialise display + sprite (call once in setup)

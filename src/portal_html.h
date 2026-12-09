@@ -22,6 +22,26 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 async function api(p,b){const r=await fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});
  return r.json();}
 function go(n){step=n;[...$('bar').children].forEach((e,i)=>e.className=i<n?'on':'');R[n]();}
+let SC=[],ei=-1;
+async function scrList(){const r=await api('/api/screens');SC=r;scrView();}
+function scrView(){$('v').innerHTML=`<b>Pantallas</b><p class=hint>La bateria es siempre la primera y la de inicio. Se cambia de pantalla deslizando el dedo; tras 1 min sin tocar vuelve a la bateria.</p>
+ ${SC.map((s,i)=>`<div class=row><div class=cur>${i+2}. ${esc(s.n||s.e)} (${s.t=='number'?'numero':'medidor'})</div><button class=sec onclick=scrEdit(${i})>Editar</button></div>`).join('')}
+ <div class=row><button class=sec onclick=go(0)>Volver</button><button class=ok onclick=scrEdit(-1) ${SC.length>=6?'disabled':''}>Anadir pantalla</button></div><div id=m></div>`;}
+function scrEdit(i){ei=i;const s=i<0?{t:'gauge',n:'',e:'',u:'',min:0,max:100,c:'#00b4ff'}:SC[i];window.T=Object.assign({},s);scrForm();}
+function scrForm(){const s=T;$('v').innerHTML=`<b>${ei<0?'Nueva pantalla':'Editar pantalla'}</b>
+ <label>Tipo</label><select id=st onchange="T.t=this.value"><option value=gauge ${s.t=='gauge'?'selected':''}>Medidor de arco</option><option value=number ${s.t=='number'?'selected':''}>Numero grande</option></select>
+ <label>Nombre</label><input id=sn maxlength=19 value="${esc(s.n)}" oninput="T.n=this.value">
+ <label>Entidad</label><div class=row><div class=cur>${esc(s.e||'(ninguna)')}</div><button class=sec onclick=scrPick()>Elegir</button></div>
+ <label>Unidad (vacio = la de HA)</label><input id=su maxlength=7 value="${esc(s.u)}" oninput="T.u=this.value">
+ <div class=row><div><label>Minimo</label><input id=smn type=number step=any value="${s.min}" oninput="T.min=+this.value"></div><div><label>Maximo</label><input id=smx type=number step=any value="${s.max}" oninput="T.max=+this.value"></div></div>
+ <label>Color</label><input id=sc type=color value="${s.c}" oninput="T.c=this.value">
+ <div class=row><button class=sec onclick=scrView()>Cancelar</button><button class=ok onclick=scrSave()>Guardar</button></div>
+ ${ei>=0?'<button class=sec onclick=scrDel()>Borrar esta pantalla</button><div class=row><button class=sec onclick=scrMove(-1)>Subir</button><button class=sec onclick=scrMove(1)>Bajar</button></div>':''}<div id=m></div>`;}
+function scrPick(){edit=true;P={kind:'ent',title:'Entidad de la pantalla',sub:'Cualquier sensor numerico'};step=3;devs();}
+async function scrPush(){const r=await api('/api/screens',SC);if(!r.ok){$('v').innerHTML=msg(r.msg,0)+'<button onclick=scrView()>Volver</button>';return false;}return true;}
+async function scrSave(){if(!T.e){$('m').innerHTML=msg('Elige una entidad',0);return;}if(ei<0)SC.push(T);else SC[ei]=T;if(await scrPush())scrView();}
+async function scrDel(){SC.splice(ei,1);if(await scrPush())scrView();}
+async function scrMove(d){const j=ei+d;if(j<0||j>=SC.length)return;[SC[ei],SC[j]]=[SC[j],SC[ei]];ei=j;if(await scrPush())scrView();}
 async function restart(){await api('/api/restart',{});$('v').innerHTML=msg('Reiniciando... vuelve a abrir esta pagina en unos segundos',1);}
 function msg(t,ok){return `<div class="msg ${ok?'good':'bad'}">${esc(t)}</div>`;}
 const R={
@@ -37,6 +57,7 @@ const R={
  <hr><label>Actualizar firmware (.bin) - version actual: ${esc(S.fw||'')}</label>
  <form method=post action=/update enctype=multipart/form-data><input type=file name=fw accept=.bin required><button class=sec>Subir firmware</button></form>
  <div class=row><button class=sec onclick="edit=true;go(2)">Home Assistant</button><button class=sec onclick="edit=true;go(1)">WiFi</button></div>
+ <hr><button class=ok onclick=scrList()>Pantallas adicionales</button>
  <button class=sec onclick=restart()>Reiniciar</button>`;},
 1:async()=>{$('v').innerHTML='<p>Buscando redes WiFi...</p>';const w=await api('/api/wifis');
  $('v').innerHTML=`<b>1. WiFi</b><br><label>Red</label><select id=ssid>${w.nets.map(n=>`<option ${n==S.ssid?'selected':''}>${esc(n)}</option>`).join('')}</select>
@@ -76,7 +97,7 @@ async function devs(){$('v').innerHTML=head()+'<p>Cargando dispositivos...</p>';
  <select id=dsel size=8 onchange="ents(this.value,this.options[this.selectedIndex].text)"></select>
  <div class=row><button class=sec onclick="devEnts('none','Sin dispositivo')">Sin dispositivo</button>
  <button class=sec onclick="flatMode=true;flat()">Lista plana</button></div>
- <button class=sec onclick=${edit?'go(0)':'go('+(step-1)+')'}>${edit?'Cancelar':'Atras'}</button>${P.kind!='soc'?`<button class=sec onclick="S.${P.kind}='';${edit?`setCfg({${P.kind}:''}).then(()=>go(0))`:`go(${step+1})`}">Omitir</button>`:''}${S[P.kind]?`${edit?'':`<button class=sec onclick=go(${step+1})>Mantener ${esc(S[P.kind])}</button>`}`:''}`;
+ <button class=sec onclick=${P.kind=='ent'?'scrForm()':edit?'go(0)':'go('+(step-1)+')'}>${edit?'Cancelar':'Atras'}</button>${P.kind!='soc'&&P.kind!='ent'?`<button class=sec onclick="S.${P.kind}='';${edit?`setCfg({${P.kind}:''}).then(()=>go(0))`:`go(${step+1})`}">Omitir</button>`:''}${S[P.kind]?`${edit?'':`<button class=sec onclick=go(${step+1})>Mantener ${esc(S[P.kind])}</button>`}`:''}`;
  dflt();}
 function dflt(){const t=$('f').value.toLowerCase();
  $('dsel').innerHTML=L.filter(d=>(d.name+' '+d.model).toLowerCase().includes(t)).map(d=>`<option value="${esc(d.id)}">${esc(d.name)}${d.model?' ('+esc(d.model)+')':''}</option>`).join('');}
@@ -85,7 +106,7 @@ async function ents(id,name){if(!id)return;$('v').innerHTML=head()+`<p>${esc(nam
  const q=await api('/api/devent?id='+encodeURIComponent(id));
  if(!q.ok){$('v').innerHTML=head()+msg(q.msg,0)+'<button onclick=devs()>Atras</button>';return;}
  L=q.items;const pk=P.kind;
- const fit=e=>pk=='soc'?e.unit=='%':/^(k|M)?W$/i.test(e.unit);L.sort((x,y)=>fit(y)-fit(x));
+ const fit=e=>pk=='ent'?false:pk=='soc'?e.unit=='%':/^(k|M)?W$/i.test(e.unit);L.sort((x,y)=>fit(y)-fit(x));
  $('v').innerHTML=head()+`<p class=hint>Dispositivo: <b>${esc(name)}</b></p>
  <select id=sel size=8 onchange="sample('${pk}')">${L.map(e=>`<option value="${esc(e.id)}">${fit(e)?'* ':''}${esc(e.name)}: ${esc(e.state)} ${esc(e.unit)}</option>`).join('')}</select>
  <div id=smp></div><div class=row><button class=sec onclick=devs()>Otros dispositivos</button>
@@ -107,7 +128,8 @@ async function sample(kind){const id=$('sel').value;if(!id)return;$('smp').inner
  let h=`<div class=big>${esc(r.state)} ${esc(r.unit)}</div><div class=hint style="text-align:center">${esc(r.name)}<br>${esc(id)}</div>`;
  if(kind=='power')h+=`<label><input type=checkbox id=inv ${S.invert?'checked':''}>Positivo = descargando (por defecto positivo = cargando, flecha verde)</label>`;
  $('smp').innerHTML=h;$('okb').disabled=false;}
-async function use(kind){S[kind]=$('sel').value;if(kind=='power')S.invert=$('inv').checked;
+async function use(kind){
+ if(kind=='ent'){T.e=$('sel').value;edit=false;scrForm();return;}S[kind]=$('sel').value;if(kind=='power')S.invert=$('inv').checked;
  if(edit){const o={[kind]:S[kind]};if(kind=='power')o.invert=S.invert;const r=await setCfg(o);if(!r.ok){alert(r.msg);return;}go(0);}else go(step+1);}
 async function fin(){const r=await api('/api/finish',{soc:S.soc,power:S.power||'',solar:S.solar||'',invert:!!S.invert,bright:+$('bri').value,admin:$('adm').value});
  $('m').innerHTML=msg(r.ok?'Guardado. Reiniciando...':r.msg,r.ok);}

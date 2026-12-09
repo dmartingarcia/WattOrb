@@ -2,6 +2,7 @@
 #include "settings.h"
 #include "hardware.h"
 #include "battery_view.h"
+#include "screens.h"
 #include <WiFi.h>
 #include "ha_client.h"
 #include <ArduinoJson.h>
@@ -114,6 +115,7 @@ void renderBattery() {
         spr.setFont(&fonts::Font4);
         spr.setTextColor(grey);
         spr.drawString("Sin datos", 120, 120);
+        drawPageDots();
         spr.pushSprite(0, 0);
         return;
     }
@@ -210,5 +212,6 @@ void renderBattery() {
         spr.drawString(txt, x + 34, 194);
     }
 
+    drawPageDots();
     spr.pushSprite(0, 0);
 }

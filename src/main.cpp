@@ -8,6 +8,7 @@
 #include "autobright.h"
 #include "battery.h"
 #include "portal.h"
+#include "screens.h"
 #include "settings.h"
 
 static constexpr uint32_t kLongPressMs   = 5000;
@@ -44,6 +45,7 @@ static void drawAccess() {
 void setup() {
   Serial.begin(115200);
   loadSettings();
+  loadScreens();
   initDisplay(gSettings.brightness);
   initTouch();
 
@@ -63,16 +65,26 @@ void setup() {
   delay(4000);
 }
 
+// Tap = show address + credentials; swipe left/right = next/previous screen; 60 s idle = back to the battery.
+static constexpr uint32_t kIdleHomeMs = 60000;
+
 void loop() {
   static bool     wasDown = false;
-  static uint32_t downMs  = 0;
+  static uint32_t downMs  = 0, lastActivity = 0;
   bool down = isTouched();
-  if (down && !wasDown) downMs = millis();
-  if (!down && wasDown && millis() - downMs >= 40) {   // tap: show (or dismiss) address + credentials
-    if (millis() < accessUntil) accessUntil = 0;
+  uint32_t now = millis();
+  if (down && !wasDown) downMs = now;
+  if (!down && wasDown && now - downMs >= 40) {
+    delay(30);                                  // the gesture register is filled right after the lift
+    uint8_t g = readGesture();
+    lastActivity = millis();
+    if (g == 3) screenNext(+1);                 // swipe left  -> next
+    else if (g == 4) screenNext(-1);            // swipe right -> previous
+    else if (millis() < accessUntil) accessUntil = 0;
     else { accessUntil = millis() + 6000; drawAccess(); }
   }
   wasDown = down;
+  if (!screenIsHome() && millis() - lastActivity > kIdleHomeMs) screenHome();
 
   if (Serial.available() && Serial.readStringUntil('\n').startsWith("reset")) {
     clearSettings();
@@ -90,7 +102,8 @@ void loop() {
   if (millis() < accessUntil) { delay(20); return; }   // keep the address on screen
 
   if (WiFi.status() != WL_CONNECTED) WiFi.reconnect();
-  batteryTick();
-  renderBattery();
+  batteryTick();                                       // always polled: feeds the watchdog
+  if (screenIsHome()) renderBattery();
+  else renderCurrentScreen();
   delay(50);
 }

@@ -70,6 +70,14 @@ bool isTouched() {
     return Wire.available() && Wire.read() > 0;
 }
 
+uint8_t readGesture() {
+    Wire.beginTransmission(kTouchAddr);
+    Wire.write(0x01);
+    if (Wire.endTransmission(false) != 0) return 0;
+    Wire.requestFrom(kTouchAddr, (uint8_t)1);
+    return Wire.available() ? Wire.read() : 0;
+}
+
 // ── Display init ──────────────────────────────────────────────────────────────
 void initDisplay(uint8_t brightness) {
     initBacklight(brightness);
