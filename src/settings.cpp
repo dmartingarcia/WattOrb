@@ -17,6 +17,11 @@ void loadSettings() {
   gSettings.adminPass   = p.getString("adm", "");
   gSettings.invertPower = p.getBool("invert", false);
   gSettings.brightness  = p.getUChar("bright", 200);
+  gSettings.autoBright  = p.getBool("autob", true);
+  gSettings.nightBright = p.getUChar("nightb", 25);
+  gSettings.hasLocation = p.getBool("hasloc", false);
+  gSettings.latitude    = p.getFloat("lat", 0);
+  gSettings.longitude   = p.getFloat("lon", 0);
   p.end();
 }
 
@@ -33,6 +38,11 @@ void saveSettings() {
   p.putString("adm", gSettings.adminPass);
   p.putBool("invert", gSettings.invertPower);
   p.putUChar("bright", gSettings.brightness);
+  p.putBool("autob", gSettings.autoBright);
+  p.putUChar("nightb", gSettings.nightBright);
+  p.putBool("hasloc", gSettings.hasLocation);
+  p.putFloat("lat", gSettings.latitude);
+  p.putFloat("lon", gSettings.longitude);
   p.end();
 }
 

@@ -9,7 +9,11 @@ struct Settings {
   String powerEntity;                          // optional, W or kW
   String solarEntity;                          // optional, solar production W or kW (shown on top above 100 W)
   bool   invertPower = false;                  // sensor positive = discharging
-  uint8_t brightness = 200;
+  uint8_t brightness = 200;                    // day brightness (also the fixed one without auto)
+  bool   autoBright  = true;                   // dim with the sun (HA sun.sun elevation)
+  uint8_t nightBright = 25;
+  bool   hasLocation = false;                  // home latitude/longitude taken from Home Assistant
+  float  latitude = 0, longitude = 0;
   bool configured() const { return ssid.length() && url.length() && token.length() && socEntity.length(); }
 };
 

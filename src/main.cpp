@@ -5,6 +5,7 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include "hardware.h"
+#include "autobright.h"
 #include "battery.h"
 #include "portal.h"
 #include "settings.h"
@@ -85,6 +86,7 @@ void loop() {
   }
 
   portalTick();
+  autoBrightTick();
   if (millis() < accessUntil) { delay(20); return; }   // keep the address on screen
 
   if (WiFi.status() != WL_CONNECTED) WiFi.reconnect();

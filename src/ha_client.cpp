@@ -223,4 +223,16 @@ bool deviceEntitiesJson(const String& url, const String& token, const String& de
   return renderTemplate(url, token, tpl, json, err);
 }
 
+bool location(const String& url, const String& token, double& lat, double& lon) {
+  JsonDocument filter;
+  filter["latitude"] = true;
+  filter["longitude"] = true;
+  JsonDocument doc;
+  if (get(url, token, "/api/config", doc, &filter) != 200) return false;
+  if (!doc["latitude"].is<double>() || !doc["longitude"].is<double>()) return false;
+  lat = doc["latitude"];
+  lon = doc["longitude"];
+  return true;
+}
+
 }  // namespace ha

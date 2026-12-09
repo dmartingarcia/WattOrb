@@ -107,6 +107,46 @@ void test_link_dead() {
   TEST_ASSERT_FALSE(linkDead(5, 0xFFFFFFF0u));  // millis() wrapped: only 21 ms elapsed
 }
 
+void test_brightness_for() {
+  TEST_ASSERT_EQUAL_UINT8(200, brightnessFor(45.0f, 200, 30));  // day
+  TEST_ASSERT_EQUAL_UINT8(200, brightnessFor(4.0f, 200, 30));
+  TEST_ASSERT_EQUAL_UINT8(30, brightnessFor(-6.0f, 200, 30));   // night
+  TEST_ASSERT_EQUAL_UINT8(30, brightnessFor(-40.0f, 200, 30));
+  TEST_ASSERT_EQUAL_UINT8(115, brightnessFor(-1.0f, 200, 30));  // halfway through twilight
+  TEST_ASSERT_EQUAL_UINT8(80, brightnessFor(-3.0f, 80, 80));    // equal levels: constant
+  TEST_ASSERT_EQUAL_UINT8(100, brightnessFor(-20.0f, 30, 100)); // night brighter than day still honoured
+}
+
+void test_ease_towards() {
+  TEST_ASSERT_EQUAL_UINT8(102, easeTowards(100, 200, 2));
+  TEST_ASSERT_EQUAL_UINT8(98, easeTowards(100, 30, 2));
+  TEST_ASSERT_EQUAL_UINT8(101, easeTowards(100, 101, 2));  // does not overshoot
+  TEST_ASSERT_EQUAL_UINT8(99, easeTowards(100, 99, 5));
+  TEST_ASSERT_EQUAL_UINT8(100, easeTowards(100, 100, 2));
+  TEST_ASSERT_EQUAL_UINT8(255, easeTowards(254, 255, 5));
+}
+
+// Madrid (40.4168 N, 3.7038 W), solstices 2026.
+void test_solar_elevation_madrid() {
+  const double lat = 40.4168, lon = -3.7038;
+  const int64_t jun = 1782000000;  // 2026-06-21 00:00 UTC
+  const int64_t dec = 1797811200;  // 2026-12-21 00:00 UTC
+  double maxJ = -90, maxD = -90;
+  for (int m = 0; m < 1440; m += 5) {
+    double ej = solarElevation(lat, lon, jun + m * 60), ed = solarElevation(lat, lon, dec + m * 60);
+    if (ej > maxJ) maxJ = ej;
+    if (ed > maxD) maxD = ed;
+  }
+  TEST_ASSERT_FLOAT_WITHIN(0.7f, 72.9f, (float)maxJ);   // 90 - (40.42 - 23.44)
+  TEST_ASSERT_FLOAT_WITHIN(0.7f, 26.1f, (float)maxD);   // 90 - (40.42 + 23.44)
+  TEST_ASSERT_TRUE(solarElevation(lat, lon, jun + 3 * 3600) < 0);          // 03:00 UTC: night
+  TEST_ASSERT_TRUE(solarElevation(lat, lon, jun + 4 * 3600 + 30 * 60) < 0);  // before sunrise (~04:58 UTC)
+  TEST_ASSERT_TRUE(solarElevation(lat, lon, jun + 5 * 3600 + 30 * 60) > 0);  // after sunrise
+  TEST_ASSERT_TRUE(solarElevation(lat, lon, jun + 19 * 3600 + 30 * 60) > 0); // before sunset (~19:30 UTC)
+  TEST_ASSERT_TRUE(solarElevation(lat, lon, jun + 20 * 3600 + 30 * 60) < 0); // after sunset
+  TEST_ASSERT_TRUE(solarElevation(lat, lon, dec + 22 * 3600) < -10);        // winter evening
+}
+
 void test_flow() {
   TEST_ASSERT_TRUE(flowOf(500.0f, false) == Flow::Charging);
   TEST_ASSERT_TRUE(flowOf(-500.0f, false) == Flow::Discharging);
@@ -131,6 +171,9 @@ int main() {
   RUN_TEST(test_bubbles_stay_in_liquid);
   RUN_TEST(test_bubbles_direction);
   RUN_TEST(test_link_dead);
+  RUN_TEST(test_brightness_for);
+  RUN_TEST(test_ease_towards);
+  RUN_TEST(test_solar_elevation_madrid);
   RUN_TEST(test_flow);
   return UNITY_END();
 }

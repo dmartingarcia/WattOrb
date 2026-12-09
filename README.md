@@ -6,6 +6,7 @@ Home/solar battery from Home Assistant on a round 1.28" display (ESP32-2424S012:
 - **Bottom:** charge/discharge power in W or kW with a green up / red down arrow. Hidden below 150 W. The pill grows with its text and the font shrinks if needed, so values never spill out.
 - **Top:** solar production (sun + W/kW), only above 100 W.
 - **Home Assistant:** REST every 5 s. Entities: battery level (%), power (W/kW, optional, invert checkbox), solar (optional).
+- **Brightness by sun:** day brightness by day, night brightness (default 25) after sunset, faded through twilight. The sun position is computed on the board from the date and time (NTP, UTC) and the home latitude/longitude read once from Home Assistant; no polling. Toggle and night level in the panel.
 - **Watchdog:** if WiFi/HA do not answer for 2 minutes the board restarts and reconnects. A wrong entity (HA answers) does not trigger it.
 
 ## Setup

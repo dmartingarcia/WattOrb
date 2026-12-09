@@ -29,7 +29,9 @@ const R={
  <label>Nivel de bateria</label><div class=row><div class=cur>${esc(S.soc)}</div><button class=sec onclick="editEnt('soc')">Cambiar</button></div>
  <label>Carga / descarga</label><div class=row><div class=cur>${esc(S.power||'-')}${S.power&&S.invert?' (invertido)':''}</div><button class=sec onclick="editEnt('power')">Cambiar</button></div>
  <label>Solar</label><div class=row><div class=cur>${esc(S.solar||'-')}</div><button class=sec onclick="editEnt('solar')">Cambiar</button></div>
- <label>Brillo (30-255)</label><input id=bri type=number min=30 max=255 value="${S.bright}">
+ <label>Brillo de dia (30-255)</label><input id=bri type=number min=30 max=255 value="${S.bright}">
+ <label><input type=checkbox id=auto ${S.autoBright?'checked':''}>Bajar el brillo cuando se va el sol (calculado con la fecha, la hora y la ubicacion de Home Assistant)</label>
+ <label>Brillo de noche (1-255)</label><input id=nbri type=number min=1 max=255 value="${S.nightBright}">
  <label>Clave del panel y OTA (usuario admin, 6+)</label><input id=adm type=password placeholder="vacio = mantener">
  <button class=ok onclick=saveMenu()>Guardar brillo / clave</button><div id=m></div>
  <hr><label>Actualizar firmware (.bin) - version actual: ${esc(S.fw||'')}</label>
@@ -63,8 +65,8 @@ let L=[],P={},flatMode=false,edit=false;
 const STEP={soc:3,power:4,solar:5};
 function editEnt(k){edit=true;step=STEP[k];[...$('bar').children].forEach(e=>e.className='');pick(k,{soc:'Nivel de bateria',power:'Carga / descarga',solar:'Solar'}[k],{soc:'Entidad con el porcentaje (%)',power:'Entidad con la potencia (W o kW)',solar:'Entidad con la produccion solar (W o kW)'}[k]);}
 async function setCfg(o){return api('/api/set',o);}
-async function saveMenu(){const o={bright:+$('bri').value};if($('adm').value)o.admin=$('adm').value;const r=await setCfg(o);
- if(r.ok){S.bright=o.bright;$('adm').value='';$('m').innerHTML=msg('Guardado',1);}else $('m').innerHTML=msg(r.msg,0);}
+async function saveMenu(){const o={bright:+$('bri').value,autoBright:$('auto').checked,nightBright:+$('nbri').value};if($('adm').value)o.admin=$('adm').value;const r=await setCfg(o);
+ if(r.ok){S.bright=o.bright;S.autoBright=o.autoBright;S.nightBright=o.nightBright;$('adm').value='';$('m').innerHTML=msg('Guardado',1);}else $('m').innerHTML=msg(r.msg,0);}
 function pick(kind,title,sub){P={kind,title,sub};flatMode?flat():devs();}
 function head(){return `<b>${P.title}</b><p>${P.sub}</p>`;}
 async function devs(){$('v').innerHTML=head()+'<p>Cargando dispositivos...</p>';

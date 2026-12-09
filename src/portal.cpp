@@ -142,6 +142,8 @@ void portalBegin(const char* apSsid, const char* apPass, bool wifiConnected) {
     d["solar"] = w.solarEntity;
     d["invert"] = w.invertPower;
     d["bright"] = w.brightness;
+    d["autoBright"] = w.autoBright;
+    d["nightBright"] = w.nightBright;
     d["configured"] = gSettings.configured();
     d["fw"] = String(__DATE__) + " " + __TIME__;
     d["wifiOk"] = wifiOk;
@@ -203,6 +205,7 @@ void portalBegin(const char* apSsid, const char* apPass, bool wifiConnected) {
     if (!ha::ping(url, token, msg)) return fail(msg);
     w.url = url;
     w.token = token;
+    if (url != gSettings.url) gSettings.hasLocation = false;  // another Home Assistant: read its location again
     gSettings.url = url;  // saved at once, like the WiFi
     gSettings.token = token;
     saveSettings();
@@ -298,6 +301,8 @@ void portalBegin(const char* apSsid, const char* apPass, bool wifiConnected) {
     if (in["solar"].is<const char*>()) n.solarEntity = String((const char*)in["solar"]);
     if (in["invert"].is<bool>()) n.invertPower = in["invert"];
     if (in["bright"].is<int>()) n.brightness = (uint8_t)constrain((int)in["bright"], 30, 255);
+    if (in["autoBright"].is<bool>()) n.autoBright = in["autoBright"];
+    if (in["nightBright"].is<int>()) n.nightBright = (uint8_t)constrain((int)in["nightBright"], 1, 255);
     String adm = in["admin"] | "";
     if (adm.length() && adm.length() < 6) return fail("La clave necesita 6 caracteres o mas");
     if (adm.length()) n.adminPass = adm;
@@ -305,7 +310,6 @@ void portalBegin(const char* apSsid, const char* apPass, bool wifiConnected) {
     gSettings = n;
     w = n;
     saveSettings();
-    setBrightness(gSettings.brightness);
     if (adm.length()) {  // OTA password changed: restart OTA with the new one
       ArduinoOTA.end();
       otaStarted = false;

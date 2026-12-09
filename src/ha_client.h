@@ -25,4 +25,7 @@ bool devicesJson(const String& url, const String& token, String& json, String* e
 bool deviceEntitiesJson(const String& url, const String& token, const String& deviceId, String& json,
                         String* err = nullptr);
 
+// Home location from /api/config (latitude, longitude). False if unavailable.
+bool location(const String& url, const String& token, double& lat, double& lon);
+
 }  // namespace ha

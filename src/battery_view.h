@@ -102,6 +102,57 @@ inline int bubbleX(int i, uint32_t timeMs, int width) {
   return base + (int)lroundf(4.0f * sinf((float)timeMs * 0.003f + (float)i));
 }
 
+// ── Brightness by sun ────────────────────────────────────────────────────────
+
+// Solar elevation in degrees (NOAA algorithm, no refraction) at a place and a UTC instant: computed from the day of
+// the year and the time of day, no network needed. lon is positive east.
+inline double solarElevation(double latDeg, double lonDeg, int64_t unixSec) {
+  const double D2R = 0.017453292519943295, R2D = 57.29577951308232;
+  double jd = (double)unixSec / 86400.0 + 2440587.5;
+  double T = (jd - 2451545.0) / 36525.0;
+  double L0 = fmod(280.46646 + T * (36000.76983 + 0.0003032 * T), 360.0);
+  double M = 357.52911 + T * (35999.05029 - 0.0001537 * T);
+  double e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
+  double Mr = M * D2R;
+  double C = sin(Mr) * (1.914602 - T * (0.004817 + 0.000014 * T)) + sin(2 * Mr) * (0.019993 - 0.000101 * T) +
+             sin(3 * Mr) * 0.000289;
+  double trueLong = L0 + C;
+  double omega = 125.04 - 1934.136 * T;
+  double app = trueLong - 0.00569 - 0.00478 * sin(omega * D2R);
+  double eps0 = 23.0 + (26.0 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60.0) / 60.0;
+  double eps = eps0 + 0.00256 * cos(omega * D2R);
+  double decl = asin(sin(eps * D2R) * sin(app * D2R));
+  double y = tan(eps * D2R / 2.0);
+  y *= y;
+  double L0r = L0 * D2R;
+  double eot = 4.0 * R2D * (y * sin(2 * L0r) - 2 * e * sin(Mr) + 4 * e * y * sin(Mr) * cos(2 * L0r) -
+                            0.5 * y * y * sin(4 * L0r) - 1.25 * e * e * sin(2 * Mr));
+  double minutes = fmod((double)unixSec, 86400.0) / 60.0;
+  double tst = fmod(minutes + eot + 4.0 * lonDeg + 1440.0 * 4, 1440.0);
+  double ha = (tst / 4.0 - 180.0) * D2R;
+  double lat = latDeg * D2R;
+  double cz = sin(lat) * sin(decl) + cos(lat) * cos(decl) * cos(ha);
+  if (cz > 1.0) cz = 1.0;
+  if (cz < -1.0) cz = -1.0;
+  return 90.0 - acos(cz) * R2D;
+}
+
+// Backlight from the sun's elevation (degrees): full `day` from +4 deg up, `night` from
+// -6 deg down (civil twilight), linear in between so it fades with the sunset instead of jumping.
+inline uint8_t brightnessFor(float elevationDeg, uint8_t day, uint8_t night) {
+  const float hi = 4.0f, lo = -6.0f;
+  if (elevationDeg >= hi) return day;
+  if (elevationDeg <= lo) return night;
+  float k = (elevationDeg - lo) / (hi - lo);
+  return (uint8_t)lroundf((float)night + ((float)day - (float)night) * k);
+}
+
+// One step of `current` towards `target`, at most `maxStep` (smooth fades, no jumps).
+inline uint8_t easeTowards(uint8_t current, uint8_t target, uint8_t maxStep) {
+  if (current < target) return (uint8_t)(target - current > maxStep ? current + maxStep : target);
+  return (uint8_t)(current - target > maxStep ? current - maxStep : target);
+}
+
 // ── Link watchdog ────────────────────────────────────────────────────────────
 
 constexpr uint32_t LINK_DEAD_MS = 120000;  // WiFi/HA unreachable this long: restart to clean up and reconnect
