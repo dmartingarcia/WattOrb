@@ -38,11 +38,23 @@ inline void formatPower(float watts, char* out, size_t outLen) {
     snprintf(out, outLen, "%.0f W", a);
 }
 
-// Liquid colour: red <= 15 %, amber <= 40 %, green above.
+// Liquid colour: continuous gradient by level, red (0 %) -> amber (40 %) -> green (75 %), green above.
 inline Rgb levelColor(float pct) {
-  if (pct <= 15.0f) return {220, 50, 47};
-  if (pct <= 40.0f) return {235, 160, 30};
-  return {40, 190, 90};
+  struct Stop {
+    float at;
+    Rgb c;
+  };
+  static const Stop stops[] = {{0.0f, {220, 50, 47}}, {40.0f, {235, 160, 30}}, {75.0f, {40, 190, 90}}};
+  if (pct <= stops[0].at) return stops[0].c;
+  for (int i = 1; i < 3; i++) {
+    if (pct <= stops[i].at) {
+      float k = (pct - stops[i - 1].at) / (stops[i].at - stops[i - 1].at);
+      auto lerp = [k](uint8_t a, uint8_t b) { return (uint8_t)lroundf((float)a + ((float)b - (float)a) * k); };
+      return {lerp(stops[i - 1].c.r, stops[i].c.r), lerp(stops[i - 1].c.g, stops[i].c.g),
+              lerp(stops[i - 1].c.b, stops[i].c.b)};
+    }
+  }
+  return stops[2].c;
 }
 
 // First pixel row (from the top) covered by the liquid on a screen `height` px tall; height = empty.

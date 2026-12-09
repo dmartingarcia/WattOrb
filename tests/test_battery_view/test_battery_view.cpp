@@ -25,11 +25,24 @@ void test_format_power() {
   TEST_ASSERT_EQUAL_STRING("999 W", b);
 }
 
-void test_level_color_thresholds() {
-  TEST_ASSERT_EQUAL_UINT8(220, levelColor(15.0f).r);  // red at 15
-  TEST_ASSERT_EQUAL_UINT8(235, levelColor(16.0f).r);  // amber
-  TEST_ASSERT_EQUAL_UINT8(235, levelColor(40.0f).r);
-  TEST_ASSERT_EQUAL_UINT8(40, levelColor(41.0f).r);  // green
+void test_level_color_gradient() {
+  Rgb red = levelColor(0.0f), amber = levelColor(40.0f), green = levelColor(75.0f);
+  TEST_ASSERT_EQUAL_UINT8(220, red.r);
+  TEST_ASSERT_EQUAL_UINT8(50, red.g);
+  TEST_ASSERT_EQUAL_UINT8(235, amber.r);
+  TEST_ASSERT_EQUAL_UINT8(160, amber.g);
+  TEST_ASSERT_EQUAL_UINT8(40, green.r);
+  TEST_ASSERT_EQUAL_UINT8(190, green.g);
+  TEST_ASSERT_EQUAL_UINT8(40, levelColor(100.0f).r);   // stays green above the last stop
+  TEST_ASSERT_EQUAL_UINT8(220, levelColor(-5.0f).r);   // clamped below
+  Rgb mid = levelColor(20.0f);                          // halfway red -> amber
+  TEST_ASSERT_TRUE(mid.g > 50 && mid.g < 160);
+  TEST_ASSERT_EQUAL_UINT8(105, mid.g);
+  // smooth: neighbouring percentages never jump more than a few units per channel
+  for (int p = 0; p < 100; p++) {
+    Rgb a = levelColor((float)p), c = levelColor((float)p + 1);
+    TEST_ASSERT_TRUE(abs((int)a.r - (int)c.r) <= 8 && abs((int)a.g - (int)c.g) <= 8 && abs((int)a.b - (int)c.b) <= 8);
+  }
 }
 
 void test_fill_top() {
@@ -110,7 +123,7 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(test_to_watts);
   RUN_TEST(test_format_power);
-  RUN_TEST(test_level_color_thresholds);
+  RUN_TEST(test_level_color_gradient);
   RUN_TEST(test_fill_top);
   RUN_TEST(test_units);
   RUN_TEST(test_solar);
