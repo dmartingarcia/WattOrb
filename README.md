@@ -5,7 +5,7 @@ Home/solar battery from Home Assistant on a round 1.28" display (ESP32-2424S012:
 - **Centre:** huge percentage. A liquid with two drifting waves rises from the bottom with the level (green >40 %, amber <=40 %, red <=15 %); digits invert where the liquid covers them. Bubbles rise while charging and sink while discharging.
 - **Bottom:** charge/discharge power in W or kW with a green up / red down arrow. Hidden below 150 W. The pill grows with its text and the font shrinks if needed, so values never spill out.
 - **Top:** solar production (sun + W/kW), only above 100 W.
-- **Home Assistant:** REST every 5 s. Entities: battery level (%), power (W/kW, optional, invert checkbox), solar (optional).
+- **Home Assistant:** REST every 5 s (plain http, LAN; own minimal client, no TLS). Entities: battery level (%), power (W/kW, optional, invert checkbox), solar (optional).
 - **Brightness by sun:** day brightness by day, night brightness (default 25) after sunset, faded through twilight. The sun position is computed on the board from the date and time (NTP, UTC) and the home latitude/longitude read once from Home Assistant; no polling. Toggle and night level in the panel.
 - **Extra screens:** the battery is always the first and the default one. Add up to 6 more in the panel ("Pantallas adicionales"): arc gauge or big number for any numeric entity, with name, unit, min/max and colour. Swipe left/right to change screen (page dots at the bottom); 60 s without touching returns to the battery. Stored as one JSON array in NVS (`GET/POST /api/screens`).
 - **Watchdog:** if WiFi/HA do not answer for 2 minutes the board restarts and reconnects. A wrong entity (HA answers) does not trigger it.

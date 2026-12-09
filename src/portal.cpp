@@ -198,6 +198,7 @@ void portalBegin(const char* apSsid, const char* apPass, bool wifiConnected) {
     String url = String(normalizeHaUrl((const char*)(in["url"] | "")).c_str());
     String token = in["token"] | "";
     if (!url.length()) return fail("Falta la URL");
+    if (url.startsWith("https://")) return fail("Solo http:// (por ejemplo http://192.168.0.2:8123)");
     if (!token.length()) {
       if (url != w.url || !w.token.length()) return fail("Falta el token");  // a new address never gets the saved token
       token = w.token;

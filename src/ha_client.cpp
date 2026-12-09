@@ -1,26 +1,75 @@
 #include "ha_client.h"
 #include <ArduinoJson.h>
-#include <HTTPClient.h>
-#include <WiFiClientSecure.h>
+#include <WiFiClient.h>
 #include "battery_view.h"
 
 namespace ha {
 
+// Minimal HTTP/1.0 client over a plain WiFiClient (LAN, http only). Replaces HTTPClient, which drags the whole
+// TLS stack into the image. HTTP/1.0 makes Home Assistant answer without chunking, so the body streams as is.
+class Http {
+ public:
+  void setTimeout(int ms) { to_ = ms; }
+  void useHTTP10(bool) {}
+  bool begin(WiFiClient& c, const String& url) {
+    c_ = &c;
+    if (!url.startsWith("http://")) return false;
+    int slash = url.indexOf('/', 7);
+    String hp = slash < 0 ? url.substring(7) : url.substring(7, slash);
+    path_ = slash < 0 ? String("/") : url.substring(slash);
+    int colon = hp.indexOf(':');
+    host_ = colon < 0 ? hp : hp.substring(0, colon);
+    port_ = colon < 0 ? 80 : hp.substring(colon + 1).toInt();
+    return host_.length() > 0 && port_ > 0;
+  }
+  void addHeader(const String& k, const String& v) { hdr_ += k + ": " + v + "\r\n"; }
+  int GET() { return send("GET", ""); }
+  int POST(const String& body) { return send("POST", body); }
+  Stream& getStream() { return *c_; }
+  String getString() {
+    String s;
+    uint32_t t0 = millis();
+    while ((c_->connected() || c_->available()) && millis() - t0 < (uint32_t)to_) {
+      while (c_->available()) { s += (char)c_->read(); t0 = millis(); }
+      delay(1);
+    }
+    return s;
+  }
+  void end() { c_->stop(); }
+
+ private:
+  int send(const char* method, const String& body) {
+    c_->setTimeout(to_);
+    if (!c_->connect(host_.c_str(), port_, to_)) return -1;
+    c_->print(String(method) + " " + path_ + " HTTP/1.0\r\nHost: " + host_ + "\r\nConnection: close\r\n" + hdr_);
+    if (body.length()) c_->print("Content-Length: " + String(body.length()) + "\r\n");
+    c_->print("\r\n");
+    if (body.length()) c_->print(body);
+    String line = c_->readStringUntil('\n');
+    int sp = line.indexOf(' ');
+    if (sp < 0) return -1;
+    int code = line.substring(sp + 1, sp + 4).toInt();
+    for (;;) {  // skip the headers
+      line = c_->readStringUntil('\n');
+      if (line.length() == 0) return -1;  // timeout
+      if (line == "\r") break;
+    }
+    return code;
+  }
+  WiFiClient* c_ = nullptr;
+  String host_, path_, hdr_;
+  int port_ = 80, to_ = 6000;
+};
+
 // Fetches `url + path`. HTTP/1.0 so Home Assistant answers without chunked encoding (streams straight into ArduinoJson).
 static int get(const String& url, const String& token, const String& path, JsonDocument& doc, const JsonDocument* filter) {
-  HTTPClient http;
+  Http http;
   http.setTimeout(6000);
   http.useHTTP10(true);
-  WiFiClientSecure secure;
   WiFiClient plain;
   String full = url + path;
   bool ok;
-  if (full.startsWith("https://")) {
-    secure.setInsecure();  // LAN HA with its own certificate; the token still gates access
-    ok = http.begin(secure, full);
-  } else {
-    ok = http.begin(plain, full);
-  }
+  ok = !full.startsWith("https://") && http.begin(plain, full);  // plain http only (LAN)
   if (!ok) return -1;
   http.addHeader("Authorization", "Bearer " + token);
   int code = http.GET();
@@ -76,19 +125,13 @@ static bool numeric(const char* s) {
 // Streams /api/states one entity at a time (constant memory: a big HA has hundreds of entities, far more than the
 // ESP32-C3 can hold as a JSON tree). Candidates are written straight into the output string.
 bool listJson(const String& url, const String& token, const String& kind, String& json, int& count, String* err) {
-  HTTPClient http;
+  Http http;
   http.setTimeout(8000);
   http.useHTTP10(true);
-  WiFiClientSecure secure;
   WiFiClient plain;
   String full = url + "/api/states";
   bool ok;
-  if (full.startsWith("https://")) {
-    secure.setInsecure();
-    ok = http.begin(secure, full);
-  } else {
-    ok = http.begin(plain, full);
-  }
+  ok = !full.startsWith("https://") && http.begin(plain, full);  // plain http only (LAN)
   auto bad = [&](const String& m) {
     if (err) *err = m;
     http.end();
@@ -150,19 +193,13 @@ bool listJson(const String& url, const String& token, const String& kind, String
 
 // POST /api/template: Home Assistant renders a Jinja template (it knows the device registry; REST states do not).
 static bool renderTemplate(const String& url, const String& token, const String& tpl, String& out, String* err) {
-  HTTPClient http;
+  Http http;
   http.setTimeout(10000);
   http.useHTTP10(true);
-  WiFiClientSecure secure;
   WiFiClient plain;
   String full = url + "/api/template";
   bool ok;
-  if (full.startsWith("https://")) {
-    secure.setInsecure();
-    ok = http.begin(secure, full);
-  } else {
-    ok = http.begin(plain, full);
-  }
+  ok = !full.startsWith("https://") && http.begin(plain, full);  // plain http only (LAN)
   if (!ok) {
     if (err) *err = "URL no valida";
     return false;
