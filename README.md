@@ -7,7 +7,6 @@
 A cheap ESP32 module, one USB cable, and Home Assistant.<br>
 No soldering, no YAML, no code to edit: everything is set up from your phone.
 
-[![ci](https://github.com/dmartingarcia/HADashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/dmartingarcia/HADashboard/actions/workflows/ci.yml)
 ![ESP32-C3](https://img.shields.io/badge/ESP32--C3-Arduino-00979d)
 ![Display](https://img.shields.io/badge/GC9A01-240%C3%97240-444)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-REST-41bdf5)
@@ -16,6 +15,8 @@ No soldering, no YAML, no code to edit: everything is set up from your phone.
 <img src="docs/img/charging.png" width="240" alt="Charging at 1.25 kW with 2.40 kW of solar">&nbsp;
 <img src="docs/img/discharging.png" width="240" alt="Discharging at 850 W">&nbsp;
 <img src="docs/img/low.png" width="240" alt="Battery low">
+
+<sub>Live rendering from the firmware itself: waves, bubbles and arrows move like this on the device.</sub>
 
 [Board](#-the-board) · [Quick start](#-quick-start) · [Screens](#-screens) · [Basic code](#-basic-code) · [Development](#-development)
 
@@ -172,3 +173,7 @@ Meant for your home network. Home Assistant is read over plain HTTP, and the tok
 ## License
 
 [MIT](LICENSE)
+
+---
+
+<sub><b>Keywords:</b> ESP32-2424S012 · ESP32-C3 round display · GC9A01 240x240 · CST816S touch · Home Assistant display · home battery monitor · solar dashboard · LovyanGFX · Arduino · PlatformIO · smart home</sub>
