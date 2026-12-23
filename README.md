@@ -72,7 +72,7 @@ You need [PlatformIO](https://platformio.org/) and a USB-C data cable.
 
 ```sh
 pip install platformio
-git clone git@github.com:dmartingarcia/HADashboard.git && cd HADashboard
+git clone https://github.com/dmartingarcia/HADashboard.git && cd HADashboard
 make flash PORT=/dev/cu.usbmodemXXXX     # /dev/ttyACM0 on Linux
 ```
 
