@@ -73,7 +73,7 @@ String screensJson() {
     o["min"] = gScreens[i].minV;
     o["max"] = gScreens[i].maxV;
     char c[8];
-    snprintf(c, sizeof(c), "#%06lx", (unsigned long)gScreens[i].color);
+    snprintf(c, sizeof(c), "#%06lx", (unsigned long)(gScreens[i].color & 0xFFFFFF));
     o["c"] = c;
   }
   String s;

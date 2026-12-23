@@ -73,11 +73,6 @@ bool batteryTick() {
 }
 
 // ── Rendering ────────────────────────────────────────────────────────────────
-static uint16_t levelColor565(float pct) {
-    Rgb c = levelColor(pct);
-    return spr.color565(c.r, c.g, c.b);
-}
-
 // Arrow centred on (cx, cy), 28 px tall: head 14 px + stem 14 px.
 static void drawArrow(int cx, int cy, bool up, uint16_t col) {
     if (up) {
