@@ -1,6 +1,6 @@
 <div align="center">
 
-# HADashboard
+# WattOrb
 
 ### Your home battery on a tiny round screen
 
@@ -72,7 +72,7 @@ You need [PlatformIO](https://platformio.org/) and a USB-C data cable.
 
 ```sh
 pip install platformio
-git clone https://github.com/dmartingarcia/HADashboard.git && cd HADashboard
+git clone https://github.com/dmartingarcia/WattOrb.git && cd WattOrb
 make flash PORT=/dev/cu.usbmodemXXXX     # /dev/ttyACM0 on Linux
 ```
 
