@@ -50,6 +50,17 @@ static void battery(float pct, float power, float solar) {
   renderBattery();
 }
 
+// 44 frames, 80 ms apart, named <name>.<frame>: ppm2png.py joins them into an animated PNG.
+static void animate(const char* name, float pct, float power, float solar) {
+  if (!getenv("SIM_OUT")) return;
+  for (int i = 0; i < 44; i++, host::nowMs += 80) {
+    char frame[32];
+    snprintf(frame, sizeof(frame), "%s.%02d", name, i);
+    battery(pct, power, solar);
+    save(frame);
+  }
+}
+
 void test_no_data() {
   renderBattery();
   TEST_ASSERT_TRUE(near(at(5, 120), BG));
@@ -69,10 +80,23 @@ void test_arrow_colour_shows_the_direction() {
   const uint32_t green = 0x00e664, red = 0xff3c3c;
   battery(57, 1250, 2400);
   TEST_ASSERT_GREATER_THAN(50, count(green, 172, 216));
-  save("charging");
+  animate("charging", 57, 1250, 2400);
   battery(33, -850, 0);
   TEST_ASSERT_GREATER_THAN(50, count(red, 172, 216));
-  save("discharging");
+  animate("discharging", 33, -850, 0);
+}
+
+void test_the_liquid_moves() {
+  battery(50, 0, 0);
+  int before = count(at(5, 235), 105, 135);
+  uint32_t edge = at(60, 120);
+  int changed = 0;
+  for (int i = 0; i < 20; i++) {
+    host::nowMs += 160;
+    battery(50, 0, 0);
+    changed += at(60, 120) != edge || count(at(5, 235), 105, 135) != before;
+  }
+  TEST_ASSERT_GREATER_THAN(0, changed);
 }
 
 void test_small_power_and_small_solar_are_hidden() {
@@ -86,9 +110,9 @@ void test_small_power_and_small_solar_are_hidden() {
 
 void test_low_battery_is_red() {
   battery(8, -300, 0);
-  save("low");
   TEST_ASSERT_GREATER_THAN(200, count(at(5, 235), 225, 240));
   TEST_ASSERT_TRUE((at(5, 235) >> 16) > ((at(5, 235) >> 8) & 255));
+  animate("low", 8, -300, 0);
 }
 
 void test_battery_tick_reads_home_assistant() {
@@ -142,6 +166,7 @@ int main() {
   RUN_TEST(test_no_data);
   RUN_TEST(test_liquid_follows_the_level);
   RUN_TEST(test_arrow_colour_shows_the_direction);
+  RUN_TEST(test_the_liquid_moves);
   RUN_TEST(test_small_power_and_small_solar_are_hidden);
   RUN_TEST(test_low_battery_is_red);
   RUN_TEST(test_battery_tick_reads_home_assistant);

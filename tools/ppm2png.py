@@ -10,7 +10,7 @@ def chunk(tag, body):
     return struct.pack(">I", len(body)) + tag + body + struct.pack(">I", zlib.crc32(tag + body))
 
 
-def convert(src: Path, dst: Path):
+def round_rows(src: Path):
     _, size, _, pix = src.read_bytes().split(b"\n", 3)
     w, h = (int(v) for v in size.split())
     border = 8
@@ -28,13 +28,34 @@ def convert(src: Path, dst: Path):
             else:
                 rgb = b"\x2b\x2d\x33"  # bezel
             rows += rgb + bytes([round(alpha * 255)])
+    return side, zlib.compress(bytes(rows), 9)
+
+
+def write(frames, dst: Path, delay_ms=80):
+    """One frame: plain PNG. Several: APNG looping forever."""
+    images = [round_rows(f) for f in frames]
+    side = images[0][0]
     png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", side, side, 8, 6, 0, 0, 0))
-    png += chunk(b"IDAT", zlib.compress(bytes(rows), 9)) + chunk(b"IEND", b"")
-    dst.write_bytes(png)
+    if len(images) > 1:
+        png += chunk(b"acTL", struct.pack(">II", len(images), 0))
+    seq = 0
+    for n, (_, data) in enumerate(images):
+        if len(images) > 1:
+            png += chunk(b"fcTL", struct.pack(">IIIIIHHBB", seq, side, side, 0, 0, delay_ms, 1000, 0, 0))
+            seq += 1
+        if n == 0:
+            png += chunk(b"IDAT", data)
+        else:
+            png += chunk(b"fdAT", struct.pack(">I", seq) + data)
+            seq += 1
+    dst.write_bytes(png + chunk(b"IEND", b""))
 
 
 if __name__ == "__main__":
     out = Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
+    screens = {}
     for f in sorted(Path(sys.argv[1]).glob("*.ppm")):
-        convert(f, out / (f.stem + ".png"))
+        screens.setdefault(f.name.split(".")[0], []).append(f)
+    for name, frames in screens.items():
+        write(frames, out / (name + ".png"))
